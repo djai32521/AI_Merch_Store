@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 굿즈 스토어 — Google AI Studio(Gemini)로 만든 WebGL·키네틱 스크롤 쇼핑몰 데모</title>
+<meta name="description" content="가상 브랜드 KITEFOLD SUPPLY의 굿즈 쇼핑몰 데모. 상품을 실시간 3D(WebGL)로 보여 주고, 스크롤에 반응하는 키네틱 타이포그래피, Gemini AI 스타일리스트와 AI 굿즈 디자이너를 갖췄습니다. 실제 결제 없음, 무료 오픈소스.">
+<meta name="keywords" content="굿즈 쇼핑몰, 쇼핑몰 데모, WebGL 쇼핑몰, Three.js 상품 3D, 키네틱 스크롤, Google AI Studio, Gemini API, AI 스타일리스트, AI 굿즈 디자인">
+<link rel="canonical" href="https://djai32521.github.io/AI_Merch_Store/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 굿즈 스토어 — 3D 상품 · 키네틱 스크롤 · Gemini 스타일리스트">
+<meta property="og:description" content="가상 브랜드 굿즈 쇼핑몰 데모. 결제 없음, 설치 없음, 코드 공개.">
+<meta property="og:url" content="https://djai32521.github.io/AI_Merch_Store/">
+<meta property="og:image" content="https://djai32521.github.io/AI_Merch_Store/og.png">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪁</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"AI 굿즈 스토어 (AI Merch Store)","url":"https://djai32521.github.io/AI_Merch_Store/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"가상 브랜드로 만든 WebGL·키네틱 스크롤 굿즈 쇼핑몰 데모. Gemini API로 AI 스타일리스트와 굿즈 디자인 생성. 실제 판매·결제 없음."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="banner" data-i18n="banner">⚠️ 데모 스토어 — 가상의 브랜드이며 실제 판매·결제·배송이 없습니다</div>
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 40 40" class="kite"><path d="M20 2 L34 16 L20 30 L6 16 Z" fill="#ff5a1f"/><path d="M20 2 L20 30 M6 16 L34 16" stroke="#111" stroke-width="1.6"/><path d="M20 30 Q24 34 20 37 Q16 39 20 40" stroke="#111" fill="none" stroke-width="1.6"/></svg><span><b>KITEFOLD</b><small data-i18n="tagline">가상 브랜드 KITEFOLD SUPPLY · Gemini 데모</small></span></a>
+  <nav><a href="#shop" data-i18n="navShop">숍</a><a href="#stylist" data-i18n="navStylist">AI 스타일리스트</a><a href="#designer" data-i18n="navDesigner">AI 디자이너</a></nav>
+  <div class="tools">
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+    <button id="cartBtn" class="dark">🛒 <span data-i18n="cart">장바구니</span> <b id="cartCount">0</b></button>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="sticky">
+    <canvas id="heroGl"></canvas>
+    <div class="kinetic" id="kinetic" aria-hidden="true"></div>
+    <div class="chapters">
+      <article class="ch" data-ch="0"><span class="k" data-i18n="ch1k">01 · WEAR</span><h1 data-i18n="ch1t"></h1><p data-i18n="ch1p"></p><button class="dark" data-open="tee" data-i18n="add">장바구니 담기</button></article>
+      <article class="ch" data-ch="1"><span class="k" data-i18n="ch2k">02 · SIP</span><h1 data-i18n="ch2t"></h1><p data-i18n="ch2p"></p><button class="dark" data-open="mug" data-i18n="add">장바구니 담기</button></article>
+      <article class="ch" data-ch="2"><span class="k" data-i18n="ch3k">03 · TOP</span><h1 data-i18n="ch3t"></h1><p data-i18n="ch3p"></p><button class="dark" data-open="cap" data-i18n="add">장바구니 담기</button></article>
+    </div>
+    <div class="dots" id="heroDots"><i></i><i></i><i></i></div>
+    <div class="scrollHint" data-i18n="scroll">스크롤 ↓</div>
+  </div>
+</section>
+
+<div class="marquee" id="mq1"><div class="mqIn"></div></div>
+
+<main>
+  <section id="shop" class="sec">
+    <div class="shead"><div><h2 class="kt" data-i18n="shopTitle">전체 상품</h2><p class="muted" data-i18n="shopSub"></p></div>
+      <div class="filters" id="filters"><button data-f="all" class="on" data-i18n="fAll">전체</button><button data-f="wear" data-i18n="fWear">의류</button><button data-f="home" data-i18n="fHome">생활</button><button data-f="desk" data-i18n="fDesk">데스크</button></div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="marquee alt" id="mq2"><div class="mqIn"></div></div>
+
+  <section id="stylist" class="sec two">
+    <div>
+      <h2 class="kt" data-i18n="stTitle">AI 스타일리스트</h2><p class="muted" data-i18n="stSub"></p>
+      <form id="stForm" class="row"><input id="stIn" data-i18n-ph="stPh"><button class="accent" data-i18n="stBtn">추천받기</button></form>
+      <div id="stMsg" class="muted small"></div>
+    </div>
+    <div id="stOut" class="look"></div>
+  </section>
+
+  <section id="designer" class="sec two">
+    <div>
+      <h2 class="kt" data-i18n="dsTitle">AI 굿즈 디자이너</h2><p class="muted" data-i18n="dsSub"></p>
+      <form id="dsForm" class="row"><input id="dsIn" data-i18n-ph="dsPh"><button class="accent" data-i18n="dsBtn">디자인 생성</button></form>
+      <div id="dsMsg" class="muted small"></div>
+      <div id="dsInfo" class="dsinfo"></div>
+    </div>
+    <div class="dsStage"><canvas id="dsGl"></canvas><span class="muted small" data-i18n="drag">드래그해서 돌려 보세요</span></div>
+  </section>
+</main>
+
+<footer><span data-i18n="foot"></span> <a href="https://github.com/djai32521/AI_Merch_Store" target="_blank" rel="noopener">GitHub</a></footer>
+
+<dialog id="pDlg" class="pdlg">
+  <div class="pwrap">
+    <div class="pview"><canvas id="pGl"></canvas><span class="muted small" data-i18n="drag">드래그해서 돌려 보세요</span></div>
+    <div class="pinfo">
+      <button class="x" id="pClose" aria-label="close">✕</button>
+      <h3 id="pName"></h3><p id="pDesc" class="muted"></p><div class="price" id="pPrice"></div>
+      <label data-i18n="color">컬러</label><div class="sw" id="pColors"></div>
+      <label data-i18n="size">사이즈</label><div class="sz" id="pSizes"></div>
+      <label data-i18n="qty">수량</label><div class="qty"><button id="qMinus">−</button><b id="qVal">1</b><button id="qPlus">+</button></div>
+      <button id="pAdd" class="dark wide" data-i18n="add">장바구니 담기</button>
+    </div>
+  </div>
+</dialog>
+
+<aside id="cart" class="cart">
+  <div class="chead"><h3>🛒 <span data-i18n="cart">장바구니</span></h3><button id="cartClose" class="ghost sm" data-i18n="close">닫기</button></div>
+  <div id="cartList" class="clist"></div>
+  <div class="csum" id="cartSum"></div>
+  <p class="note" data-i18n="banner"></p>
+  <div class="row"><button id="cartClear" class="ghost" data-i18n="clear">비우기</button><button id="checkout" class="dark wide" data-i18n="checkout">데모 주문 완료하기</button></div>
+</aside>
+<div id="scrim" class="scrim"></div>
+
+<dialog id="demoDlg">
+  <h3 data-i18n="demoTitle">데모 스토어입니다</h3><p data-i18n="demoBody"></p>
+  <div class="row end"><button id="demoKeep" class="ghost" data-i18n="demoKeep">계속 둘러보기</button><button id="demoOk" class="dark" data-i18n="demoOk">장바구니 비우고 마치기</button></div>
+</dialog>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="dark" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
